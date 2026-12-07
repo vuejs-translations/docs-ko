@@ -218,6 +218,51 @@ export default defineComponent({
 })
 ```
 
+## 컴포넌트 슬롯 타입 지정하기 {#typing-component-slots}
+
+`<script setup>`에서는 `defineSlots()` 매크로 <sup class="vt-badge" data-text="3.3+" />로 슬롯의 타입을 지정할 수 있습니다. 이 매크로는 각 키가 슬롯 이름이고, 각 값이 해당 슬롯의 props를 받는 함수인 타입 리터럴을 받습니다:
+
+```vue
+<script setup lang="ts">
+defineSlots<{
+  default(props: { msg: string }): any
+}>()
+</script>
+
+<template>
+  <slot msg="hello" />
+</template>
+```
+
+Vue는 템플릿의 `<slot>` 사용으로부터 슬롯 타입을 추론할 수 있지만, `defineSlots()`를 사용하면 명시적인 계약을 선언할 수 있어 부모 컴포넌트에서 슬롯 이름과 슬롯 props에 대해 더 나은 타입 검사와 자동 완성을 제공받을 수 있습니다. 자세한 내용은 [defineSlots()](/api/sfc-script-setup#defineslots)를 참고하세요.
+
+### 재귀 컴포넌트에서 슬롯 전달하기 {#forwarding-slots-in-recursive-components}
+
+컴포넌트는 `<template #default="slotProps"><slot v-bind="slotProps" /></template>`를 사용해 슬롯의 모든 props를 자식 컴포넌트의 슬롯으로 전달할 수 있습니다. 그 자식이 컴포넌트 자기 자신인 경우, 즉 [재귀 컴포넌트](/api/sfc-script-setup#recursive-components)인 경우에는 TypeScript가 `slotProps`의 타입을 추론할 수 없어서, `defineSlots()`로 슬롯 타입을 명시적으로 선언하지 않으면 `'slotProps' implicitly has type 'any'` 오류를 보고합니다:
+
+```vue
+<script setup lang="ts">
+const props = defineProps<{ tier: number }>()
+
+defineSlots<{
+  default(props: { value: number }): any
+}>()
+</script>
+
+<template>
+  <div>
+    <TreeNode v-if="props.tier > 1" :tier="props.tier - 1">
+      <template #default="slotProps">
+        <slot v-bind="slotProps" />
+      </template>
+    </TreeNode>
+    <div v-else>
+      <slot :value="props.tier" />
+    </div>
+  </div>
+</template>
+```
+
 ## `ref()` 타입 지정하기 {#typing-ref}
 
 ref는 초기값에서 타입을 추론합니다:
